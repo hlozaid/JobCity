@@ -43,9 +43,12 @@ function Navbar() {
           <Link
             to="/"
             onClick={closeMenu}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 shrink-0"
           >
-            <BriefcaseBusiness size={32} className="text-blue-600" />
+            <BriefcaseBusiness
+              size={32}
+              className="text-blue-600 shrink-0"
+            />
 
             <span className="text-2xl font-bold text-gray-900">
               Job<span className="text-blue-600">City</span>
@@ -64,7 +67,10 @@ function Navbar() {
             </NavLink>
 
             {user && user.role === "jobseeker" && (
-              <NavLink to="/my-applications" className={navLinkClass}>
+              <NavLink
+                to="/my-applications"
+                className={navLinkClass}
+              >
                 My Applications
               </NavLink>
             )}
@@ -81,15 +87,17 @@ function Navbar() {
                 <NavLink
                   to="/post-job"
                   className={({ isActive }) =>
-                    `flex items-center gap-2 font-medium transition-colors ${
-                      isActive
-                        ? "text-blue-600"
-                        : "text-gray-600 hover:text-blue-600"
-                    }`
+                    `${navLinkClass({ isActive })} flex items-center gap-2 whitespace-nowrap`
                   }
                 >
-                  <FileText size={17} />
-                  Post a Job
+                  <FileText
+                    size={20}
+                    strokeWidth={2}
+                    className="shrink-0"
+                  />
+                  <span className="whitespace-nowrap">
+                    Post a Job
+                  </span>
                 </NavLink>
               </>
             )}
@@ -101,14 +109,34 @@ function Navbar() {
 
             {user ? (
               <>
+                {/* User Name */}
                 <div className="flex items-center gap-2 text-gray-700">
-                  <UserCircle size={22} className="text-blue-600" />
+                  <UserCircle
+                    size={22}
+                    className="text-blue-600 shrink-0"
+                  />
 
                   <span className="font-medium max-w-32 truncate">
                     {user.name || "Welcome"}
                   </span>
                 </div>
 
+                {/* Profile Link */}
+                <NavLink
+                  to="/profile"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 font-medium transition-colors ${
+                      isActive
+                        ? "text-blue-600"
+                        : "text-gray-600 hover:text-blue-600"
+                    }`
+                  }
+                >
+                  <UserCircle size={19} />
+                  Profile
+                </NavLink>
+
+                {/* Logout */}
                 <button
                   onClick={handleLogout}
                   className="flex items-center gap-2 bg-red-50 text-red-600 px-5 py-3 rounded-xl font-semibold hover:bg-red-100 transition"
@@ -192,10 +220,16 @@ function Navbar() {
                 <NavLink
                   to="/post-job"
                   onClick={closeMenu}
-                  className={navLinkClass}
+                  className={({ isActive }) =>
+                    `${navLinkClass({ isActive })} flex items-center gap-2 whitespace-nowrap`
+                  }
                 >
-                  <span className="flex items-center gap-2">
-                    <FileText size={17} />
+                  <FileText
+                    size={20}
+                    strokeWidth={2}
+                    className="shrink-0"
+                  />
+                  <span className="whitespace-nowrap">
                     Post a Job
                   </span>
                 </NavLink>
@@ -206,17 +240,34 @@ function Navbar() {
 
             {user ? (
               <>
+                {/* Mobile User Name */}
                 <div className="flex items-center gap-2 text-gray-700">
-                  <UserCircle size={22} className="text-blue-600" />
+                  <UserCircle
+                    size={22}
+                    className="text-blue-600"
+                  />
 
                   <span className="font-medium">
                     {user.name || "Welcome"}
                   </span>
                 </div>
 
+                {/* Mobile Profile Link */}
+                <NavLink
+                  to="/profile"
+                  onClick={closeMenu}
+                  className={navLinkClass}
+                >
+                  <span className="flex items-center gap-2">
+                    <UserCircle size={19} />
+                    My Profile
+                  </span>
+                </NavLink>
+
+                {/* Mobile Logout */}
                 <button
                   onClick={handleLogout}
-                  className="flex items-center justify-center gap-2 bg-red-50 text-red-600 py-3 rounded-xl font-semibold"
+                  className="flex items-center justify-center gap-2 bg-red-50 text-red-600 py-3 rounded-xl font-semibold hover:bg-red-100 transition"
                 >
                   <LogOut size={18} />
                   Logout

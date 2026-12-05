@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,6 +9,8 @@ import {
   FileText,
   ExternalLink,
   Plus,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -28,25 +29,49 @@ function RecruiterDashboard() {
   const [applicationLoading, setApplicationLoading] = useState({});
   const [updatingApplication, setUpdatingApplication] = useState(null);
 
+  // Support both _id and id in the logged-in user object
+  const currentUserId = user?._id || user?.id;
+
+  // Convert MongoDB ObjectId / string IDs into comparable strings
+  const normalizeId = (id) => {
+    if (!id) return "";
+
+    if (typeof id === "object") {
+      return String(id._id || id.id || "");
+    }
+
+    return String(id);
+  };
+
+  // Fetch all jobs and filter jobs posted by the logged-in recruiter
   const fetchJobs = async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("/jobs");
-      const allJobs = response.data.jobs || [];
+
+      const allJobs = Array.isArray(response.data.jobs)
+        ? response.data.jobs
+        : [];
+
+      const loggedInRecruiterId = normalizeId(currentUserId);
+
+      console.log("Logged-in Recruiter ID:", loggedInRecruiterId);
+      console.log("Total Jobs From API:", allJobs.length);
 
       const myJobs = allJobs.filter((job) => {
-        const recruiterId =
-          typeof job.postedBy === "object"
-            ? job.postedBy?._id
-            : job.postedBy;
+        const recruiterId = normalizeId(job.postedBy);
 
-        return recruiterId === user?._id;
+        return recruiterId === loggedInRecruiterId;
       });
+
+      console.log("My Posted Jobs:", myJobs);
 
       setJobs(myJobs);
     } catch (err) {
+      console.error("Fetch Jobs Error:", err);
+
       setError(
         err.response?.data?.message || "Unable to load your jobs."
       );
@@ -56,11 +81,14 @@ function RecruiterDashboard() {
   };
 
   useEffect(() => {
-    if (user?._id) {
+    if (currentUserId) {
       fetchJobs();
+    } else {
+      setLoading(false);
     }
-  }, [user?._id]);
+  }, [currentUserId]);
 
+  // Fetch applicants for a particular job
   const fetchApplicants = async (jobId) => {
     try {
       setApplicationLoading((prev) => ({
@@ -68,18 +96,18 @@ function RecruiterDashboard() {
         [jobId]: true,
       }));
 
-      const response = await api.get(
-        `/applications/job/${jobId}`
-      );
+      const response = await api.get(`/applications/job/${jobId}`);
 
       setApplications((prev) => ({
         ...prev,
         [jobId]: response.data.applications || [],
       }));
     } catch (err) {
+      console.error("Fetch Applicants Error:", err);
+
       alert(
         err.response?.data?.message ||
-        "Unable to load applicants."
+          "Unable to load applicants."
       );
     } finally {
       setApplicationLoading((prev) => ({
@@ -89,6 +117,7 @@ function RecruiterDashboard() {
     }
   };
 
+  // Show or hide applicants
   const toggleApplicants = async (jobId) => {
     if (expandedJob === jobId) {
       setExpandedJob(null);
@@ -102,6 +131,7 @@ function RecruiterDashboard() {
     }
   };
 
+  // Update application status
   const updateStatus = async (applicationId, jobId, status) => {
     try {
       setUpdatingApplication(applicationId);
@@ -113,7 +143,7 @@ function RecruiterDashboard() {
 
       setApplications((prev) => ({
         ...prev,
-        [jobId]: prev[jobId].map((application) =>
+        [jobId]: (prev[jobId] || []).map((application) =>
           application._id === applicationId
             ? { ...application, status }
             : application
@@ -122,21 +152,64 @@ function RecruiterDashboard() {
 
       alert("Application status updated successfully!");
     } catch (err) {
+      console.error("Update Status Error:", err);
+
       alert(
         err.response?.data?.message ||
-        "Unable to update application status."
+          "Unable to update application status."
       );
     } finally {
       setUpdatingApplication(null);
     }
   };
 
+  // Delete a job posted by the recruiter
+  const deleteJob = async (jobId) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this job?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await api.delete(`/jobs/${jobId}`);
+
+      setJobs((prevJobs) =>
+        prevJobs.filter((job) => job._id !== jobId)
+      );
+
+      // Close the applicants panel if the deleted job was expanded
+      setExpandedJob((currentJob) =>
+        currentJob === jobId ? null : currentJob
+      );
+
+      // Remove the deleted job's applicants from local state
+      setApplications((prevApplications) => {
+        const updatedApplications = { ...prevApplications };
+        delete updatedApplications[jobId];
+        return updatedApplications;
+      });
+
+      alert("Job deleted successfully!");
+    } catch (err) {
+      console.error("Delete Job Error:", err);
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to delete job. Please try again."
+      );
+    }
+  };
+
+  // Application status styles
   const getStatusStyle = (status) => {
     switch (status) {
       case "Accepted":
         return "bg-green-100 text-green-700";
+
       case "Rejected":
         return "bg-red-100 text-red-700";
+
       default:
         return "bg-yellow-100 text-yellow-700";
     }
@@ -189,6 +262,7 @@ function RecruiterDashboard() {
         {loading && (
           <div className="bg-white rounded-2xl p-12 text-center">
             <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent mx-auto" />
+
             <p className="text-gray-500 mt-4">
               Loading your jobs...
             </p>
@@ -245,6 +319,7 @@ function RecruiterDashboard() {
                 className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden"
               >
                 <div className="p-6 sm:p-7">
+
                   <h2 className="text-xl font-bold text-gray-900">
                     {job.title}
                   </h2>
@@ -253,7 +328,31 @@ function RecruiterDashboard() {
                     {job.company}
                   </p>
 
+                  {/* Edit and Delete Job Actions */}
+                  <div className="flex flex-wrap gap-3 mt-5">
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/edit-job/${job._id}`)}
+                      className="inline-flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-semibold transition"
+                    >
+                      <Pencil size={17} />
+                      Edit Job
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => deleteJob(job._id)}
+                      className="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 px-4 py-2 rounded-lg font-semibold transition"
+                    >
+                      <Trash2 size={17} />
+                      Delete Job
+                    </button>
+
+                  </div>
+
                   <div className="flex flex-wrap gap-5 mt-5 text-sm text-gray-500">
+
                     <span className="flex items-center gap-2">
                       <MapPin size={17} />
                       {job.location}
@@ -268,6 +367,7 @@ function RecruiterDashboard() {
                       <BriefcaseBusiness size={17} />
                       {job.jobType}
                     </span>
+
                   </div>
 
                   <button
@@ -280,6 +380,7 @@ function RecruiterDashboard() {
                       ? "Hide Applicants"
                       : "View Applicants"}
                   </button>
+
                 </div>
 
                 {/* Applicants Section */}
@@ -290,12 +391,14 @@ function RecruiterDashboard() {
                       Applicants
                     </h3>
 
+                    {/* Applicants Loading */}
                     {applicationLoading[job._id] && (
                       <p className="text-gray-500">
                         Loading applicants...
                       </p>
                     )}
 
+                    {/* No Applicants */}
                     {!applicationLoading[job._id] &&
                       applications[job._id]?.length === 0 && (
                         <div className="bg-white rounded-xl p-8 text-center">
@@ -310,9 +413,11 @@ function RecruiterDashboard() {
                         </div>
                       )}
 
+                    {/* Applicants List */}
                     {!applicationLoading[job._id] &&
                       applications[job._id]?.length > 0 && (
                         <div className="space-y-4">
+
                           {applications[job._id].map((application) => {
                             const applicant = application.applicant;
 
@@ -321,6 +426,7 @@ function RecruiterDashboard() {
                                 key={application._id}
                                 className="bg-white border border-gray-200 rounded-xl p-5"
                               >
+
                                 <div className="flex flex-col sm:flex-row sm:justify-between gap-4">
 
                                   <div>
@@ -344,10 +450,13 @@ function RecruiterDashboard() {
                                   >
                                     {application.status}
                                   </span>
+
                                 </div>
 
+                                {/* Cover Letter */}
                                 {application.coverLetter && (
                                   <div className="mt-5">
+
                                     <p className="text-sm font-semibold text-gray-700">
                                       Cover Letter
                                     </p>
@@ -355,9 +464,11 @@ function RecruiterDashboard() {
                                     <p className="text-gray-600 text-sm mt-2 whitespace-pre-line">
                                       {application.coverLetter}
                                     </p>
+
                                   </div>
                                 )}
 
+                                {/* Resume */}
                                 {application.resume && (
                                   <a
                                     href={application.resume}
@@ -371,7 +482,9 @@ function RecruiterDashboard() {
                                   </a>
                                 )}
 
+                                {/* Update Application Status */}
                                 <div className="border-t border-gray-100 mt-5 pt-5">
+
                                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Update Application Status
                                   </label>
@@ -401,6 +514,7 @@ function RecruiterDashboard() {
                                     <option value="Rejected">
                                       Rejected
                                     </option>
+
                                   </select>
 
                                   {updatingApplication === application._id && (
@@ -408,15 +522,19 @@ function RecruiterDashboard() {
                                       Updating status...
                                     </p>
                                   )}
+
                                 </div>
+
                               </div>
                             );
                           })}
+
                         </div>
                       )}
 
                   </div>
                 )}
+
               </div>
             ))}
           </div>

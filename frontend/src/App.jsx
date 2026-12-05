@@ -13,6 +13,7 @@ import MyApplications from "./pages/MyApplications";
 import RecruiterDashboard from "./pages/RecruiterDashboard";
 import NotFound from "./pages/NotFound";
 import PostJob from "./pages/PostJob";
+import Profile from "./pages/Profile";
 
 function App() {
   return (
@@ -28,9 +29,27 @@ function App() {
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
 
+          {/* Profile Protected Route - Both Roles */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["jobseeker", "recruiter"]} />
+            }
+          >
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+
           {/* Job Seeker Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={["jobseeker"]} />}>
             <Route path="/my-applications" element={<MyApplications />} />
+          </Route>
+
+          {/* Profile Protected Route - Both Roles */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["jobseeker", "recruiter"]} />
+            }
+          >
+            <Route path="/profile" element={<Profile />} />
           </Route>
 
           {/* Recruiter Protected Routes */}

@@ -4,7 +4,9 @@ const jwt = require("jsonwebtoken");
 
 // Generate JWT Token
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
 };
 
 // Register User
@@ -12,7 +14,6 @@ const registerUser = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
-    // Check required fields
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -20,9 +21,7 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Validate User Role
     const allowedRoles = ["jobseeker", "recruiter"];
-
     const userRole = role || "jobseeker";
 
     if (!allowedRoles.includes(userRole)) {
@@ -32,8 +31,9 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Check existing user
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: email.toLowerCase().trim(),
+    });
 
     if (existingUser) {
       return res.status(400).json({
@@ -42,18 +42,15 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Hash Password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create User
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
-      role,
+      role: userRole,
     });
 
-    // Send Response
     res.status(201).json({
       success: true,
       message: "User registered successfully",
@@ -85,8 +82,9 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Find User
-    const user = await User.findOne({ email });
+    const user = await User.findOne({
+      email: email.toLowerCase().trim(),
+    });
 
     if (!user) {
       return res.status(401).json({
@@ -95,7 +93,6 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Compare Password
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
@@ -127,9 +124,80 @@ const loginUser = async (req, res) => {
 // Get Logged-in User Profile
 const getUserProfile = async (req, res) => {
   try {
+    const userId = req.user._id || req.user.id;
+
+    const user = await User.findById(userId).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
     res.status(200).json({
       success: true,
-      user: req.user,
+      user,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Update Logged-in User Profile
+const updateUserProfile = async (req, res) => {
+  try {
+    const userId = req.user._id || req.user.id;
+
+    const { name, phone, skills, profilePicture } = req.body;
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (name !== undefined) {
+      if (!name.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Name cannot be empty",
+        });
+      }
+
+      user.name = name.trim();
+    }
+
+    if (phone !== undefined) {
+      user.phone = phone.trim();
+    }
+
+    if (skills !== undefined) {
+      user.skills = Array.isArray(skills)
+        ? skills
+            .map((skill) => String(skill).trim())
+            .filter(Boolean)
+        : [];
+    }
+
+    if (profilePicture !== undefined) {
+      user.profilePicture = profilePicture.trim();
+    }
+
+    await user.save();
+
+    const updatedUser = await User.findById(userId).select("-password");
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user: updatedUser,
     });
   } catch (error) {
     res.status(500).json({
@@ -143,4 +211,5 @@ module.exports = {
   registerUser,
   loginUser,
   getUserProfile,
+  updateUserProfile,
 };
