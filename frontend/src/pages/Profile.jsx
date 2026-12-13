@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from "react";
 import {
   UserCircle,
@@ -76,12 +75,17 @@ function Profile() {
         phone: user.phone || "",
         location: user.location || "",
         bio: user.bio || "",
-        skills: Array.isArray(user.skills)
-          ? user.skills.join(", ")
-          : "",
+        skills: Array.isArray(user.skills) ? user.skills.join(", ") : "",
         education: user.education || "",
         experience: user.experience || "",
       });
+
+      setProfilePicture(user.profilePicture || "");
+
+      // Update Navbar and AuthContext user
+      if (updateUser) {
+        updateUser(user);
+      }
 
       setProfilePicture(user.profilePicture || "");
 
@@ -89,9 +93,7 @@ function Profile() {
     } catch (err) {
       console.error("Profile Error:", err);
 
-      setError(
-        err.response?.data?.message || "Unable to load profile."
-      );
+      setError(err.response?.data?.message || "Unable to load profile.");
     } finally {
       setLoading(false);
     }
@@ -152,10 +154,7 @@ function Profile() {
 
       console.log("UPLOADING FILE:", selectedFile);
 
-      const response = await api.post(
-        "/profile-picture/upload",
-        formData
-      );
+      const response = await api.post("/profile-picture/upload", formData);
 
       console.log("UPLOAD API FULL RESPONSE:", response.data);
 
@@ -164,16 +163,14 @@ function Profile() {
       console.log("UPDATED USER OBJECT:", updatedUser);
       console.log(
         "CLOUDINARY PROFILE PICTURE URL:",
-        updatedUser?.profilePicture
+        updatedUser?.profilePicture,
       );
 
       if (!updatedUser?.profilePicture) {
-        console.error(
-          "ERROR: profilePicture URL missing in API response"
-        );
+        console.error("ERROR: profilePicture URL missing in API response");
 
         throw new Error(
-          "Profile picture URL was not returned by server. Check console."
+          "Profile picture URL was not returned by server. Check console.",
         );
       }
 
@@ -199,7 +196,7 @@ function Profile() {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to upload profile picture."
+          "Unable to upload profile picture.",
       );
     } finally {
       setUploading(false);
@@ -255,9 +252,7 @@ function Profile() {
     } catch (err) {
       console.error("Update Profile Error:", err);
 
-      setError(
-        err.response?.data?.message || "Unable to update profile."
-      );
+      setError(err.response?.data?.message || "Unable to update profile.");
     } finally {
       setSaving(false);
     }
@@ -266,10 +261,7 @@ function Profile() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <LoaderCircle
-          size={35}
-          className="animate-spin text-blue-600"
-        />
+        <LoaderCircle size={35} className="animate-spin text-blue-600" />
       </div>
     );
   }
@@ -280,7 +272,6 @@ function Profile() {
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       <div className="max-w-3xl mx-auto">
-
         <div className="mb-8">
           <p className="text-blue-600 font-semibold text-sm">
             ACCOUNT SETTINGS
@@ -296,7 +287,6 @@ function Profile() {
         </div>
 
         <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-
           {/* Profile Header */}
           <div className="bg-blue-600 px-6 py-8 sm:p-9 text-white">
             <div className="flex items-center gap-4">
@@ -313,13 +303,9 @@ function Profile() {
               </div>
 
               <div>
-                <h2 className="text-2xl font-bold">
-                  {profile.name || "User"}
-                </h2>
+                <h2 className="text-2xl font-bold">{profile.name || "User"}</h2>
 
-                <p className="text-blue-100 capitalize mt-1">
-                  {profile.role}
-                </p>
+                <p className="text-blue-100 capitalize mt-1">{profile.role}</p>
               </div>
             </div>
           </div>
@@ -375,10 +361,7 @@ function Profile() {
                   >
                     {uploading ? (
                       <>
-                        <LoaderCircle
-                          size={18}
-                          className="animate-spin"
-                        />
+                        <LoaderCircle size={18} className="animate-spin" />
                         Uploading...
                       </>
                     ) : (
@@ -405,7 +388,6 @@ function Profile() {
 
           {/* Profile Form */}
           <form onSubmit={handleSubmit} className="p-6 sm:p-9">
-
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-4 mb-6">
                 {error}
@@ -419,7 +401,6 @@ function Profile() {
             )}
 
             <div className="space-y-6">
-
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Full Name
@@ -620,7 +601,6 @@ function Profile() {
                   />
                 </div>
               </div>
-
             </div>
 
             <button
@@ -630,10 +610,7 @@ function Profile() {
             >
               {saving ? (
                 <>
-                  <LoaderCircle
-                    size={19}
-                    className="animate-spin"
-                  />
+                  <LoaderCircle size={19} className="animate-spin" />
                   Saving...
                 </>
               ) : (
@@ -643,7 +620,6 @@ function Profile() {
                 </>
               )}
             </button>
-
           </form>
         </div>
       </div>
