@@ -15,6 +15,12 @@ import RecruiterDashboard from "./pages/RecruiterDashboard";
 import NotFound from "./pages/NotFound";
 import PostJob from "./pages/PostJob";
 import Profile from "./pages/Profile";
+import Notifications from "./pages/Notifications";
+
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminJobs from "./pages/AdminJobs";
+import AdminApplications from "./pages/AdminApplications";
 
 function App() {
   return (
@@ -30,28 +36,60 @@ function App() {
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
 
-          {/* Profile Protected Route - Both Roles */}
+          {/* Protected Routes - Both Roles */}
           <Route
             element={
-              <ProtectedRoute allowedRoles={["jobseeker", "recruiter"]} />
+              <ProtectedRoute
+                allowedRoles={["jobseeker", "recruiter"]}
+              />
             }
           >
             <Route path="/profile" element={<Profile />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
 
-          {/* Job Seeker Protected Routes */}
-          <Route element={<ProtectedRoute allowedRoles={["jobseeker"]} />}>
-            <Route path="/my-applications" element={<MyApplications />} />
+          {/* Job Seeker Routes */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["jobseeker"]} />
+            }
+          >
+            <Route
+              path="/my-applications"
+              element={<MyApplications />}
+            />
           </Route>
 
-          {/* Recruiter Protected Routes */}
-          <Route element={<ProtectedRoute allowedRoles={["recruiter"]} />}>
+          {/* Recruiter Routes */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["recruiter"]} />
+            }
+          >
             <Route
               path="/recruiter-dashboard"
               element={<RecruiterDashboard />}
             />
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/edit-job/:id" element={<PostJob />} />
+          </Route>
+
+          {/* Admin Routes */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["admin"]} />
+            }
+          >
+            <Route
+              path="/admin-dashboard"
+              element={<AdminDashboard />}
+            />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/jobs" element={<AdminJobs />} />
+            <Route
+              path="/admin/applications"
+              element={<AdminApplications />}
+            />
           </Route>
 
           {/* 404 Route */}

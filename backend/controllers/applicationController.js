@@ -3,6 +3,8 @@ const Job = require("../models/Job");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 
+const Notification = require("../models/Notification");
+
 // 1. Apply For A Job
 
 const applyForJob = async (req, res) => {
@@ -76,6 +78,30 @@ const applyForJob = async (req, res) => {
       resume: uploadResult.secure_url,
       coverLetter: coverLetter || "",
     });
+
+    // Create notifications for jobseeker and recruiter
+    try {
+      await Notification.insertMany([
+        {
+          recipient: req.user._id,
+          sender: req.user._id,
+          message: `Your application for ${job.title} at ${job.company} has been submitted successfully.`,
+          type: "application_submitted",
+          relatedJob: job._id,
+          relatedApplication: application._id,
+        },
+        {
+          recipient: job.postedBy,
+          sender: req.user._id,
+          message: `A new application has been received for ${job.title}.`,
+          type: "new_application",
+          relatedJob: job._id,
+          relatedApplication: application._id,
+        },
+      ]);
+    } catch (notificationError) {
+      console.error("Notification creation failed:", notificationError.message);
+    }
 
     res.status(201).json({
       success: true,
@@ -200,6 +226,28 @@ const updateApplicationStatus = async (req, res) => {
     application.status = status;
 
     await application.save();
+
+    // Notify jobseeker about application status
+    if (status === "Accepted" || status === "Rejected") {
+      try {
+        await Notification.create({
+          recipient: application.applicant,
+          sender: req.user._id,
+          message:
+            status === "Accepted"
+              ? `Congratulations! Your application for ${application.job.title} has been accepted.`
+              : `Your application for ${application.job.title} has been rejected.`,
+          type:
+            status === "Accepted"
+              ? "application_accepted"
+              : "application_rejected",
+          relatedJob: application.job._id,
+          relatedApplication: application._id,
+        });
+      } catch (notificationError) {
+        console.error("Status notification failed:", notificationError.message);
+      }
+    }
 
     res.status(200).json({
       success: true,

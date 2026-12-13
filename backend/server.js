@@ -1,3 +1,4 @@
+
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
@@ -61,6 +62,13 @@ app.use("/api/profile", profileRoutes);
 
 const profilePictureRoutes = require("./routes/profilePictureRoutes");
 app.use("/api/profile-picture", profilePictureRoutes);
+
+const notificationRoutes = require("./routes/notificationRoutes");
+app.use("/api/notifications", notificationRoutes);
+
+// Admin Routes
+const adminRoutes = require("./routes/adminRoutes");
+app.use("/api/admin", adminRoutes);
 
 // Test API
 app.get("/", (req, res) => {
