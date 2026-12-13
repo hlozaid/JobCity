@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useRef } from "react";
 import {
   UserCircle,
@@ -12,6 +13,11 @@ import {
   LoaderCircle,
   ImagePlus,
   Upload,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  CheckCircle,
+  AlertCircle,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -43,6 +49,21 @@ function Profile() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Change Password States
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -86,8 +107,6 @@ function Profile() {
       if (updateUser) {
         updateUser(user);
       }
-
-      setProfilePicture(user.profilePicture || "");
 
       console.log("PROFILE PICTURE FROM DATABASE:", user.profilePicture);
     } catch (err) {
@@ -258,6 +277,81 @@ function Profile() {
     }
   };
 
+  // Change Password Input
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+
+    setPasswordData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setPasswordError("");
+    setPasswordSuccess("");
+  };
+
+  // Change Password
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    if (
+      !passwordData.currentPassword ||
+      !passwordData.newPassword ||
+      !passwordData.confirmPassword
+    ) {
+      setPasswordError("Please fill in all password fields.");
+      return;
+    }
+
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters.");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setPasswordError("New password and confirm password do not match.");
+      return;
+    }
+
+    if (passwordData.currentPassword === passwordData.newPassword) {
+      setPasswordError(
+        "New password must be different from your current password.",
+      );
+      return;
+    }
+
+    try {
+      setChangingPassword(true);
+
+      const response = await api.put("/auth/change-password", {
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+      });
+
+      setPasswordSuccess(
+        response.data.message || "Password changed successfully!",
+      );
+
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (err) {
+      console.error("Change Password Error:", err);
+
+      setPasswordError(
+        err.response?.data?.message ||
+          "Unable to change password. Please try again.",
+      );
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -303,9 +397,13 @@ function Profile() {
               </div>
 
               <div>
-                <h2 className="text-2xl font-bold">{profile.name || "User"}</h2>
+                <h2 className="text-2xl font-bold">
+                  {profile.name || "User"}
+                </h2>
 
-                <p className="text-blue-100 capitalize mt-1">{profile.role}</p>
+                <p className="text-blue-100 capitalize mt-1">
+                  {profile.role}
+                </p>
               </div>
             </div>
           </div>
@@ -617,6 +715,192 @@ function Profile() {
                 <>
                   <Save size={19} />
                   Save Changes
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+
+        {/* Change Password Card */}
+        <div className="mt-8 bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="p-6 sm:p-9 border-b border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
+                <LockKeyhole size={24} className="text-blue-600" />
+              </div>
+
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">
+                  Change Password
+                </h2>
+
+                <p className="text-sm text-gray-500 mt-1">
+                  Update your account password securely.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleChangePassword} className="p-6 sm:p-9">
+            {passwordError && (
+              <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6">
+                <AlertCircle size={20} className="shrink-0 mt-0.5" />
+                <p className="text-sm">{passwordError}</p>
+              </div>
+            )}
+
+            {passwordSuccess && (
+              <div className="flex items-start gap-3 bg-green-50 border border-green-200 text-green-700 rounded-xl p-4 mb-6">
+                <CheckCircle size={20} className="shrink-0 mt-0.5" />
+                <p className="text-sm">{passwordSuccess}</p>
+              </div>
+            )}
+
+            <div className="space-y-5">
+              {/* Current Password */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Current Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type={showCurrentPassword ? "text" : "password"}
+                    name="currentPassword"
+                    value={passwordData.currentPassword}
+                    onChange={handlePasswordChange}
+                    autoComplete="current-password"
+                    required
+                    className={`${inputClass} pl-11 pr-12`}
+                    placeholder="Enter current password"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowCurrentPassword((prev) => !prev)
+                    }
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                    aria-label={
+                      showCurrentPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* New Password */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  New Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    name="newPassword"
+                    value={passwordData.newPassword}
+                    onChange={handlePasswordChange}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    className={`${inputClass} pl-11 pr-12`}
+                    placeholder="Enter new password"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                    aria-label={
+                      showNewPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showNewPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
+                  </button>
+                </div>
+
+                <p className="text-xs text-gray-400 mt-2">
+                  Password must contain at least 8 characters.
+                </p>
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Confirm New Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
+                    value={passwordData.confirmPassword}
+                    onChange={handlePasswordChange}
+                    autoComplete="new-password"
+                    required
+                    className={`${inputClass} pl-11 pr-12`}
+                    placeholder="Confirm your new password"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowConfirmPassword((prev) => !prev)
+                    }
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                    aria-label={
+                      showConfirmPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={changingPassword}
+              className="w-full mt-8 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {changingPassword ? (
+                <>
+                  <LoaderCircle size={19} className="animate-spin" />
+                  Changing Password...
+                </>
+              ) : (
+                <>
+                  <LockKeyhole size={19} />
+                  Change Password
                 </>
               )}
             </button>
