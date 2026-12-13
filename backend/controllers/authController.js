@@ -1,3 +1,4 @@
+
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -60,9 +61,12 @@ const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        profilePicture: user.profilePicture || "",
       },
     });
   } catch (error) {
+    console.error("Register Error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,
@@ -93,7 +97,10 @@ const loginUser = async (req, res) => {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(
+      password,
+      user.password
+    );
 
     if (!isMatch) {
       return res.status(401).json({
@@ -111,9 +118,12 @@ const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        profilePicture: user.profilePicture || "",
       },
     });
   } catch (error) {
+    console.error("Login Error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,
@@ -140,6 +150,8 @@ const getUserProfile = async (req, res) => {
       user,
     });
   } catch (error) {
+    console.error("Get User Profile Error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,
@@ -192,7 +204,9 @@ const updateUserProfile = async (req, res) => {
 
     await user.save();
 
-    const updatedUser = await User.findById(userId).select("-password");
+    const updatedUser = await User.findById(userId).select(
+      "-password"
+    );
 
     res.status(200).json({
       success: true,
@@ -200,6 +214,8 @@ const updateUserProfile = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
+    console.error("Update User Profile Error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,

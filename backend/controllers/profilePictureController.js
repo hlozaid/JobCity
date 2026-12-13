@@ -1,4 +1,3 @@
-
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const User = require("../models/User");
@@ -26,7 +25,7 @@ const uploadProfilePicture = async (req, res) => {
           } else {
             resolve(result);
           }
-        }
+        },
       );
 
       streamifier.createReadStream(req.file.buffer).pipe(uploadStream);
@@ -41,7 +40,7 @@ const uploadProfilePicture = async (req, res) => {
       {
         new: true,
         runValidators: true,
-      }
+      },
     ).select("-password");
 
     if (!updatedUser) {
@@ -57,11 +56,12 @@ const uploadProfilePicture = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
-    console.error("Profile Picture Upload Error:", error);
+    console.error("PROFILE PICTURE UPLOAD ERROR:", error);
+    console.error("ERROR MESSAGE:", error.message);
 
     res.status(500).json({
       success: false,
-      message: "Failed to upload profile picture",
+      message: error.message || "Failed to upload profile picture",
     });
   }
 };
