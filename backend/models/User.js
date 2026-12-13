@@ -69,6 +69,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // Forgot / Reset Password
+    resetPasswordToken: {
+      type: String,
+      default: undefined,
+    },
+
+    resetPasswordExpire: {
+      type: Date,
+      default: undefined,
+    },
   },
   {
     timestamps: true,

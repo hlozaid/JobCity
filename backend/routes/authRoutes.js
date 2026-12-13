@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -7,6 +8,8 @@ const {
   getUserProfile,
   updateUserProfile,
   changePassword,
+  forgotPassword,
+  resetPassword,
 } = require("../controllers/authController");
 
 const protect = require("../middleware/authMiddleware");
@@ -23,6 +26,12 @@ router.post("/register", authLimiter, registerValidator, registerUser);
 
 // Login
 router.post("/login", authLimiter, loginValidator, loginUser);
+
+// Forgot Password
+router.post("/forgot-password", authLimiter, forgotPassword);
+
+// Reset Password
+router.post("/reset-password/:token", authLimiter, resetPassword);
 
 // Get Profile
 router.get("/profile", protect, getUserProfile);
