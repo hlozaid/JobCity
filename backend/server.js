@@ -56,6 +56,12 @@ app.use("/api/jobs", jobRoutes);
 const applicationRoutes = require("./routes/applicationRoutes");
 app.use("/api/applications", applicationRoutes);
 
+const profileRoutes = require("./routes/profileRoutes");
+app.use("/api/profile", profileRoutes);
+
+const profilePictureRoutes = require("./routes/profilePictureRoutes");
+app.use("/api/profile-picture", profilePictureRoutes);
+
 // Test API
 app.get("/", (req, res) => {
   res.send("JobConnect API is Running...");

@@ -1,20 +1,23 @@
-
 const Application = require("../models/Application");
 const Job = require("../models/Job");
+const cloudinary = require("../config/cloudinary");
+const streamifier = require("streamifier");
 
 // 1. Apply For A Job
+
 const applyForJob = async (req, res) => {
   try {
-    const { jobId, resume, coverLetter } = req.body;
+    const { jobId, coverLetter } = req.body;
 
-    if (!jobId || !resume) {
+    // Check required fields
+    if (!jobId || !req.file) {
       return res.status(400).json({
         success: false,
-        message: "Job ID and resume are required",
+        message: "Job ID and PDF resume are required",
       });
     }
 
-    // Check whether job exists
+    // Check job exists
     const job = await Job.findById(jobId);
 
     if (!job) {
@@ -45,12 +48,33 @@ const applyForJob = async (req, res) => {
       });
     }
 
-    // Create application
+    // Upload PDF to Cloudinary
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "jobcity/resumes",
+          resource_type: "raw",
+          public_id: `${Date.now()}-${req.user._id}`,
+          format: "pdf",
+        },
+        (error, result) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(result);
+          }
+        },
+      );
+
+      streamifier.createReadStream(req.file.buffer).pipe(uploadStream);
+    });
+
+    // Save application in MongoDB
     const application = await Application.create({
       job: jobId,
       applicant: req.user._id,
-      resume,
-      coverLetter,
+      resume: uploadResult.secure_url,
+      coverLetter: coverLetter || "",
     });
 
     res.status(201).json({
@@ -58,7 +82,6 @@ const applyForJob = async (req, res) => {
       message: "Job application submitted successfully",
       application,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -81,7 +104,6 @@ const getMyApplications = async (req, res) => {
       totalApplications: applications.length,
       applications,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -128,7 +150,6 @@ const getJobApplications = async (req, res) => {
       totalApplications: applications.length,
       applications,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -142,11 +163,7 @@ const updateApplicationStatus = async (req, res) => {
   try {
     const { status } = req.body;
 
-    const allowedStatuses = [
-      "Pending",
-      "Accepted",
-      "Rejected",
-    ];
+    const allowedStatuses = ["Pending", "Accepted", "Rejected"];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -156,7 +173,7 @@ const updateApplicationStatus = async (req, res) => {
     }
 
     const application = await Application.findById(
-      req.params.applicationId
+      req.params.applicationId,
     ).populate("job");
 
     if (!application) {
@@ -173,10 +190,7 @@ const updateApplicationStatus = async (req, res) => {
       });
     }
 
-    if (
-      application.job.postedBy.toString() !==
-      req.user._id.toString()
-    ) {
+    if (application.job.postedBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         message: "You are not allowed to update this application",
@@ -192,7 +206,6 @@ const updateApplicationStatus = async (req, res) => {
       message: "Application status updated successfully",
       application,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,

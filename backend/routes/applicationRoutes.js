@@ -10,11 +10,17 @@ const {
   updateApplicationStatus,
 } = require("../controllers/applicationController");
 
-// Import Authentication Middleware
+// Import Middleware
 const protect = require("../middleware/authMiddleware");
+const upload = require("../middleware/uploadMiddleware");
 
-// 1. Apply For A Job
-router.post("/apply", protect, applyForJob);
+// 1. Apply For A Job with PDF Resume
+router.post(
+  "/apply",
+  protect,
+  upload.single("resume"),
+  applyForJob
+);
 
 // 2. Get My Applications
 router.get("/my-applications", protect, getMyApplications);

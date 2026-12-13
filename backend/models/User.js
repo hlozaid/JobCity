@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -28,16 +29,42 @@ const userSchema = new mongoose.Schema(
       default: "jobseeker",
     },
 
+    // Contact Information
     phone: {
       type: String,
       default: "",
     },
 
+    location: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    bio: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 500,
+    },
+
+    // Professional Information
     skills: {
       type: [String],
       default: [],
     },
 
+    education: {
+      type: String,
+      default: "",
+    },
+
+    experience: {
+      type: String,
+      default: "",
+    },
+
+    // Profile Photo
     profilePicture: {
       type: String,
       default: "",
@@ -45,7 +72,7 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  },
+  }
 );
 
 const User = mongoose.model("User", userSchema);
