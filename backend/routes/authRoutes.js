@@ -6,6 +6,7 @@ const {
   loginUser,
   getUserProfile,
   updateUserProfile,
+  changePassword,
 } = require("../controllers/authController");
 
 const protect = require("../middleware/authMiddleware");
@@ -15,30 +16,21 @@ const {
   loginValidator,
 } = require("../validators/authValidator");
 
-const {
-  authLimiter,
-} = require("../middleware/rateLimiter");
+const { authLimiter } = require("../middleware/rateLimiter");
 
 // Register
-router.post(
-  "/register",
-  authLimiter,
-  registerValidator,
-  registerUser
-);
+router.post("/register", authLimiter, registerValidator, registerUser);
 
 // Login
-router.post(
-  "/login",
-  authLimiter,
-  loginValidator,
-  loginUser
-);
+router.post("/login", authLimiter, loginValidator, loginUser);
 
 // Get Profile
 router.get("/profile", protect, getUserProfile);
 
 // Update Profile
 router.put("/profile", protect, updateUserProfile);
+
+// Change Password
+router.put("/change-password", protect, authLimiter, changePassword);
 
 module.exports = router;
