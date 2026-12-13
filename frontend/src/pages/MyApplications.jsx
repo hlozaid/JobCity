@@ -8,6 +8,10 @@ import {
   IndianRupee,
   FileText,
   RefreshCw,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  TrendingUp,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -39,6 +43,21 @@ function MyApplications() {
     fetchApplications();
   }, []);
 
+  // Dashboard statistics
+  const totalApplications = applications.length;
+
+  const pendingApplications = applications.filter(
+    (app) => app.status === "Pending"
+  ).length;
+
+  const acceptedApplications = applications.filter(
+    (app) => app.status === "Accepted"
+  ).length;
+
+  const rejectedApplications = applications.filter(
+    (app) => app.status === "Rejected"
+  ).length;
+
   const getStatusStyle = (status) => {
     switch (status) {
       case "Accepted":
@@ -52,47 +71,165 @@ function MyApplications() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+  const stats = [
+    {
+      title: "Total Applications",
+      count: totalApplications,
+      icon: BriefcaseBusiness,
+      style: "bg-blue-50 text-blue-600",
+    },
+    {
+      title: "Pending",
+      count: pendingApplications,
+      icon: Clock3,
+      style: "bg-yellow-50 text-yellow-600",
+    },
+    {
+      title: "Accepted",
+      count: acceptedApplications,
+      icon: CheckCircle2,
+      style: "bg-green-50 text-green-600",
+    },
+    {
+      title: "Rejected",
+      count: rejectedApplications,
+      icon: XCircle,
+      style: "bg-red-50 text-red-600",
+    },
+  ];
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+  return (
+    <div className="min-h-screen bg-gray-50 py-10 sm:py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* Dashboard Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 mb-10">
           <div>
-            <p className="text-blue-600 font-semibold text-sm">
+            <p className="text-blue-600 font-semibold text-sm tracking-wide">
               JOB SEEKER DASHBOARD
             </p>
 
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-2">
-              My Applications
+              My Dashboard
             </h1>
 
             <p className="text-gray-500 mt-3">
-              Track all your job applications in one place.
+              Track your job applications and monitor your progress.
             </p>
           </div>
 
           <Link
             to="/jobs"
-            className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition"
+            className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition shadow-sm"
           >
             <BriefcaseBusiness size={19} />
             Find More Jobs
           </Link>
         </div>
 
-        {/* Summary */}
+        {/* Statistics Cards */}
         {!loading && !error && (
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 mb-8 shadow-sm">
-            <p className="text-gray-500 text-sm">
-              Total Applications
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+            {stats.map((stat) => {
+              const Icon = stat.icon;
 
-            <h2 className="text-3xl font-bold text-gray-900 mt-2">
-              {applications.length}
-            </h2>
+              return (
+                <div
+                  key={stat.title}
+                  className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">
+                        {stat.title}
+                      </p>
+
+                      <h2 className="text-3xl font-bold text-gray-900 mt-3">
+                        {stat.count}
+                      </h2>
+                    </div>
+
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.style}`}>
+                      <Icon size={25} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
+
+        {/* Application Progress */}
+        {!loading && !error && totalApplications > 0 && (
+          <div className="bg-white border border-gray-200 rounded-2xl p-6 mb-10 shadow-sm">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                <TrendingUp size={21} className="text-blue-600" />
+              </div>
+
+              <div>
+                <h2 className="font-bold text-gray-900">
+                  Application Overview
+                </h2>
+
+                <p className="text-sm text-gray-500">
+                  Your current application progress
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden flex">
+              <div
+                className="bg-green-500 h-full"
+                style={{
+                  width: `${(acceptedApplications / totalApplications) * 100}%`,
+                }}
+              />
+
+              <div
+                className="bg-yellow-400 h-full"
+                style={{
+                  width: `${(pendingApplications / totalApplications) * 100}%`,
+                }}
+              />
+
+              <div
+                className="bg-red-500 h-full"
+                style={{
+                  width: `${(rejectedApplications / totalApplications) * 100}%`,
+                }}
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-5 mt-4 text-sm">
+              <span className="flex items-center gap-2 text-gray-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                Accepted
+              </span>
+
+              <span className="flex items-center gap-2 text-gray-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                Pending
+              </span>
+
+              <span className="flex items-center gap-2 text-gray-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                Rejected
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Recent Applications Heading */}
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">
+            Recent Applications
+          </h2>
+
+          <p className="text-gray-500 mt-1">
+            Check the latest updates on your job applications.
+          </p>
+        </div>
 
         {/* Loading */}
         {loading && (
@@ -147,7 +284,6 @@ function MyApplications() {
         {/* Applications List */}
         {!loading && !error && applications.length > 0 && (
           <div className="space-y-5">
-
             {applications.map((application) => {
               const job = application.job;
 
@@ -182,7 +318,6 @@ function MyApplications() {
                     >
                       {application.status || "Pending"}
                     </span>
-
                   </div>
 
                   {job && (
@@ -202,7 +337,6 @@ function MyApplications() {
                         <BriefcaseBusiness size={17} className="text-blue-600" />
                         {job.jobType}
                       </span>
-
                     </div>
                   )}
 
@@ -211,7 +345,9 @@ function MyApplications() {
                     <p className="text-sm text-gray-400 flex items-center gap-2">
                       <CalendarDays size={16} />
                       Applied on{" "}
-                      {new Date(application.createdAt).toLocaleDateString("en-IN")}
+                      {application.createdAt
+                        ? new Date(application.createdAt).toLocaleDateString("en-IN")
+                        : "Date unavailable"}
                     </p>
 
                     {job && (
@@ -222,12 +358,10 @@ function MyApplications() {
                         View Job Details →
                       </Link>
                     )}
-
                   </div>
                 </div>
               );
             })}
-
           </div>
         )}
 

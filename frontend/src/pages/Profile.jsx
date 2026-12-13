@@ -1,28 +1,61 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useRef } from "react";
 import {
   UserCircle,
   Mail,
   Phone,
   BriefcaseBusiness,
+  MapPin,
+  GraduationCap,
+  Code,
+  FileText,
   Save,
   LoaderCircle,
+  ImagePlus,
+  Upload,
 } from "lucide-react";
 
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 function Profile() {
+  const { updateUser } = useAuth();
+
+  const fileInputRef = useRef(null);
+
   const [profile, setProfile] = useState({
     name: "",
     email: "",
     role: "",
     phone: "",
+    location: "",
+    bio: "",
     skills: "",
+    education: "",
+    experience: "",
   });
+
+  const [profilePicture, setProfilePicture] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreview("");
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(selectedFile);
+    setPreview(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [selectedFile]);
 
   // Fetch Profile
   const fetchProfile = async () => {
@@ -30,7 +63,10 @@ function Profile() {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/auth/profile");
+      const response = await api.get("/profile");
+
+      console.log("FETCH PROFILE RESPONSE:", response.data);
+
       const user = response.data.user;
 
       setProfile({
@@ -38,16 +74,23 @@ function Profile() {
         email: user.email || "",
         role: user.role || "",
         phone: user.phone || "",
+        location: user.location || "",
+        bio: user.bio || "",
         skills: Array.isArray(user.skills)
           ? user.skills.join(", ")
           : "",
+        education: user.education || "",
+        experience: user.experience || "",
       });
+
+      setProfilePicture(user.profilePicture || "");
+
+      console.log("PROFILE PICTURE FROM DATABASE:", user.profilePicture);
     } catch (err) {
       console.error("Profile Error:", err);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to load profile."
+        err.response?.data?.message || "Unable to load profile."
       );
     } finally {
       setLoading(false);
@@ -58,7 +101,7 @@ function Profile() {
     fetchProfile();
   }, []);
 
-  // Handle Input Changes
+  // Input Changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -68,7 +111,102 @@ function Profile() {
     }));
   };
 
-  // Update Profile
+  // Select Image
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    setError("");
+    setSuccess("");
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setSelectedFile(file);
+  };
+
+  // Upload Profile Picture
+  const handleUploadPicture = async () => {
+    if (!selectedFile) {
+      setError("Please choose an image first.");
+      return;
+    }
+
+    try {
+      setUploading(true);
+      setError("");
+      setSuccess("");
+
+      const formData = new FormData();
+      formData.append("profilePicture", selectedFile);
+
+      console.log("UPLOADING FILE:", selectedFile);
+
+      const response = await api.post(
+        "/profile-picture/upload",
+        formData
+      );
+
+      console.log("UPLOAD API FULL RESPONSE:", response.data);
+
+      const updatedUser = response.data.user;
+
+      console.log("UPDATED USER OBJECT:", updatedUser);
+      console.log(
+        "CLOUDINARY PROFILE PICTURE URL:",
+        updatedUser?.profilePicture
+      );
+
+      if (!updatedUser?.profilePicture) {
+        console.error(
+          "ERROR: profilePicture URL missing in API response"
+        );
+
+        throw new Error(
+          "Profile picture URL was not returned by server. Check console."
+        );
+      }
+
+      setProfilePicture(updatedUser.profilePicture);
+
+      if (updateUser) {
+        updateUser(updatedUser);
+        console.log("AUTH CONTEXT UPDATE CALLED:", updatedUser);
+      } else {
+        console.error("updateUser function not available!");
+      }
+
+      setSelectedFile(null);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      setSuccess("Profile picture uploaded successfully!");
+    } catch (err) {
+      console.error("PROFILE PICTURE UPLOAD ERROR:", err);
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to upload profile picture."
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Save Profile
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -78,26 +216,39 @@ function Profile() {
       setSuccess("");
 
       const updatedData = {
-        name: profile.name,
-        phone: profile.phone,
+        name: profile.name.trim(),
+        phone: profile.phone.trim(),
+        location: profile.location.trim(),
+        bio: profile.bio.trim(),
+        education: profile.education.trim(),
+        experience: profile.experience.trim(),
         skills: profile.skills
           .split(",")
           .map((skill) => skill.trim())
           .filter(Boolean),
       };
 
-      const response = await api.put(
-        "/auth/profile",
-        updatedData
-      );
+      const response = await api.put("/profile", updatedData);
+
+      console.log("PROFILE UPDATE RESPONSE:", response.data);
 
       const updatedUser = response.data.user;
 
+      if (updateUser && updatedUser) {
+        updateUser(updatedUser);
+      }
+
       setProfile((prev) => ({
         ...prev,
-        name: updatedUser.name,
+        name: updatedUser.name || "",
         phone: updatedUser.phone || "",
-        skills: updatedUser.skills?.join(", ") || "",
+        location: updatedUser.location || "",
+        bio: updatedUser.bio || "",
+        education: updatedUser.education || "",
+        experience: updatedUser.experience || "",
+        skills: Array.isArray(updatedUser.skills)
+          ? updatedUser.skills.join(", ")
+          : "",
       }));
 
       setSuccess("Profile updated successfully!");
@@ -105,8 +256,7 @@ function Profile() {
       console.error("Update Profile Error:", err);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to update profile."
+        err.response?.data?.message || "Unable to update profile."
       );
     } finally {
       setSaving(false);
@@ -124,11 +274,13 @@ function Profile() {
     );
   }
 
+  const inputClass =
+    "w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500";
+
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       <div className="max-w-3xl mx-auto">
 
-        {/* Page Heading */}
         <div className="mb-8">
           <p className="text-blue-600 font-semibold text-sm">
             ACCOUNT SETTINGS
@@ -139,19 +291,25 @@ function Profile() {
           </h1>
 
           <p className="text-gray-500 mt-3">
-            View and manage your personal information.
+            Manage your personal and professional information.
           </p>
         </div>
 
-        {/* Profile Card */}
         <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
 
           {/* Profile Header */}
           <div className="bg-blue-600 px-6 py-8 sm:p-9 text-white">
             <div className="flex items-center gap-4">
-
-              <div className="bg-white/20 rounded-full p-3">
-                <UserCircle size={45} />
+              <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-white/30 bg-white/20 flex items-center justify-center shrink-0">
+                {preview || profilePicture ? (
+                  <img
+                    src={preview || profilePicture}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <UserCircle size={55} />
+                )}
               </div>
 
               <div>
@@ -163,21 +321,97 @@ function Profile() {
                   {profile.role}
                 </p>
               </div>
+            </div>
+          </div>
 
+          {/* Profile Picture Upload */}
+          <div className="p-6 sm:p-9 border-b border-gray-200">
+            <h3 className="text-lg font-bold text-gray-900 mb-5">
+              Profile Picture
+            </h3>
+
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-gray-100 bg-gray-100 flex items-center justify-center shrink-0">
+                {preview || profilePicture ? (
+                  <img
+                    src={preview || profilePicture}
+                    alt="Profile Preview"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <UserCircle size={75} className="text-gray-400" />
+                )}
+              </div>
+
+              <div className="flex-1 w-full">
+                <p className="text-sm text-gray-600 mb-4">
+                  Upload a profile picture to personalize your JobCity account.
+                </p>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition disabled:opacity-50"
+                  >
+                    <ImagePlus size={18} />
+                    Choose Image
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleUploadPicture}
+                    disabled={!selectedFile || uploading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {uploading ? (
+                      <>
+                        <LoaderCircle
+                          size={18}
+                          className="animate-spin"
+                        />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={18} />
+                        Upload Picture
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <p className="text-xs text-gray-400 mt-3">
+                  JPG, PNG, WEBP supported. Maximum size: 5 MB.
+                </p>
+
+                {selectedFile && (
+                  <p className="text-sm text-blue-600 mt-2 font-medium">
+                    Selected: {selectedFile.name}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Profile Form */}
           <form onSubmit={handleSubmit} className="p-6 sm:p-9">
 
-            {/* Error */}
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-4 mb-6">
                 {error}
               </div>
             )}
 
-            {/* Success */}
             {success && (
               <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg p-4 mb-6">
                 {success}
@@ -186,7 +420,6 @@ function Profile() {
 
             <div className="space-y-6">
 
-              {/* Name */}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Full Name
@@ -204,13 +437,12 @@ function Profile() {
                     value={profile.name}
                     onChange={handleChange}
                     required
-                    className="w-full border border-gray-300 rounded-xl pl-12 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    className={`${inputClass} pl-12`}
                     placeholder="Enter your full name"
                   />
                 </div>
               </div>
 
-              {/* Email */}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Email Address
@@ -226,7 +458,7 @@ function Profile() {
                     type="email"
                     value={profile.email}
                     readOnly
-                    className="w-full border border-gray-200 bg-gray-100 text-gray-500 rounded-xl pl-12 pr-4 py-3 outline-none cursor-not-allowed"
+                    className={`${inputClass} pl-12 bg-gray-100 text-gray-500 cursor-not-allowed`}
                   />
                 </div>
 
@@ -235,7 +467,6 @@ function Profile() {
                 </p>
               </div>
 
-              {/* Phone */}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Phone Number
@@ -252,13 +483,34 @@ function Profile() {
                     name="phone"
                     value={profile.phone}
                     onChange={handleChange}
-                    className="w-full border border-gray-300 rounded-xl pl-12 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    className={`${inputClass} pl-12`}
                     placeholder="Enter your phone number"
                   />
                 </div>
               </div>
 
-              {/* Role */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Location
+                </label>
+
+                <div className="relative">
+                  <MapPin
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type="text"
+                    name="location"
+                    value={profile.location}
+                    onChange={handleChange}
+                    className={`${inputClass} pl-12`}
+                    placeholder="Enter your city and state"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Account Type
@@ -274,34 +526,103 @@ function Profile() {
                     type="text"
                     value={profile.role}
                     readOnly
-                    className="w-full border border-gray-200 bg-gray-100 text-gray-500 rounded-xl pl-12 pr-4 py-3 outline-none cursor-not-allowed capitalize"
+                    className={`${inputClass} pl-12 bg-gray-100 text-gray-500 capitalize cursor-not-allowed`}
                   />
                 </div>
               </div>
 
-              {/* Skills */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  About Me
+                </label>
+
+                <textarea
+                  name="bio"
+                  value={profile.bio}
+                  onChange={handleChange}
+                  rows={4}
+                  maxLength={500}
+                  className={`${inputClass} resize-none`}
+                  placeholder="Write something about yourself..."
+                />
+
+                <p className="text-xs text-gray-400 mt-2">
+                  Maximum 500 characters.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Skills
                 </label>
 
-                <textarea
-                  name="skills"
-                  value={profile.skills}
-                  onChange={handleChange}
-                  rows={4}
-                  className="w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                  placeholder="Example: React, Node.js, MongoDB, JavaScript"
-                />
+                <div className="relative">
+                  <Code
+                    size={19}
+                    className="absolute left-4 top-4 text-gray-400"
+                  />
+
+                  <textarea
+                    name="skills"
+                    value={profile.skills}
+                    onChange={handleChange}
+                    rows={3}
+                    className={`${inputClass} pl-12 resize-none`}
+                    placeholder="React, Node.js, MongoDB, JavaScript"
+                  />
+                </div>
 
                 <p className="text-xs text-gray-400 mt-2">
                   Separate multiple skills using commas.
                 </p>
               </div>
 
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Education
+                </label>
+
+                <div className="relative">
+                  <GraduationCap
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type="text"
+                    name="education"
+                    value={profile.education}
+                    onChange={handleChange}
+                    className={`${inputClass} pl-12`}
+                    placeholder="Example: MCA, BCA"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Experience
+                </label>
+
+                <div className="relative">
+                  <FileText
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type="text"
+                    name="experience"
+                    value={profile.experience}
+                    onChange={handleChange}
+                    className={`${inputClass} pl-12`}
+                    placeholder="Example: Fresher / 1 Year"
+                  />
+                </div>
+              </div>
+
             </div>
 
-            {/* Save Button */}
             <button
               type="submit"
               disabled={saving}
@@ -309,7 +630,10 @@ function Profile() {
             >
               {saving ? (
                 <>
-                  <LoaderCircle size={19} className="animate-spin" />
+                  <LoaderCircle
+                    size={19}
+                    className="animate-spin"
+                  />
                   Saving...
                 </>
               ) : (

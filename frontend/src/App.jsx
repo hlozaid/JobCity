@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
@@ -41,15 +42,6 @@ function App() {
           {/* Job Seeker Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={["jobseeker"]} />}>
             <Route path="/my-applications" element={<MyApplications />} />
-          </Route>
-
-          {/* Profile Protected Route - Both Roles */}
-          <Route
-            element={
-              <ProtectedRoute allowedRoles={["jobseeker", "recruiter"]} />
-            }
-          >
-            <Route path="/profile" element={<Profile />} />
           </Route>
 
           {/* Recruiter Protected Routes */}

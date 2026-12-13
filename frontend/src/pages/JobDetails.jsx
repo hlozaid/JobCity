@@ -10,6 +10,9 @@ import {
   ArrowLeft,
   Building2,
   Send,
+  FileText,
+  Upload,
+  X,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -20,7 +23,7 @@ function JobDetails() {
   const { user, isAuthenticated } = useAuth();
 
   const [job, setJob] = useState(null);
-  const [resume, setResume] = useState("");
+  const [resume, setResume] = useState(null);
   const [coverLetter, setCoverLetter] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -49,6 +52,39 @@ function JobDetails() {
     fetchJob();
   }, [id]);
 
+  // Handle PDF selection
+  const handleResumeChange = (e) => {
+    const file = e.target.files?.[0];
+
+    setError("");
+    setMessage("");
+
+    if (!file) {
+      setResume(null);
+      return;
+    }
+
+    const isPDF =
+      file.type === "application/pdf" &&
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPDF) {
+      setResume(null);
+      e.target.value = "";
+      setError("Please select a valid PDF resume.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setResume(null);
+      e.target.value = "";
+      setError("Resume size must be less than 5 MB.");
+      return;
+    }
+
+    setResume(file);
+  };
+
   // Submit application
   const handleApply = async (e) => {
     e.preventDefault();
@@ -66,21 +102,44 @@ function JobDetails() {
       return;
     }
 
+    if (!resume) {
+      setError("Please select your PDF resume.");
+      return;
+    }
+
     try {
       setApplying(true);
 
-      const response = await api.post("/applications/apply", {
-        jobId: id,
-        resume,
-        coverLetter,
-      });
+      // Create FormData for PDF upload
+      const formData = new FormData();
+
+      formData.append("jobId", id);
+      formData.append("resume", resume);
+      formData.append("coverLetter", coverLetter);
+
+      const response = await api.post(
+        "/applications/apply",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
 
       setMessage(
         response.data.message || "Application submitted successfully!"
       );
 
-      setResume("");
+      setResume(null);
       setCoverLetter("");
+
+      // Reset file input
+      const fileInput = document.getElementById("resume");
+      if (fileInput) {
+        fileInput.value = "";
+      }
+
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -258,7 +317,7 @@ function JobDetails() {
               </h2>
 
               <p className="text-gray-500 text-sm mt-2 mb-6">
-                Submit your resume details to apply for this opportunity.
+                Upload your PDF resume and submit your application.
               </p>
 
               {!isAuthenticated ? (
@@ -281,25 +340,74 @@ function JobDetails() {
               ) : (
                 <form onSubmit={handleApply} className="space-y-5">
 
+                  {/* PDF Resume Upload */}
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Resume URL *
+                    <label
+                      htmlFor="resume"
+                      className="block text-sm font-semibold text-gray-700 mb-2"
+                    >
+                      Upload Resume (PDF) *
                     </label>
 
-                    <input
-                      type="url"
-                      placeholder="https://example.com/my-resume.pdf"
-                      value={resume}
-                      onChange={(e) => setResume(e.target.value)}
-                      required
-                      className="w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    />
+                    <label
+                      htmlFor="resume"
+                      className="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-xl p-6 cursor-pointer transition bg-gray-50 hover:bg-blue-50"
+                    >
+                      <Upload size={30} className="text-blue-600 mb-3" />
 
-                    <p className="text-xs text-gray-400 mt-2">
-                      Paste a shareable link to your resume PDF.
-                    </p>
+                      <span className="text-sm font-semibold text-gray-700">
+                        Click to select your resume
+                      </span>
+
+                      <span className="text-xs text-gray-400 mt-2">
+                        PDF only · Maximum 5 MB
+                      </span>
+
+                      <input
+                        id="resume"
+                        name="resume"
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        onChange={handleResumeChange}
+                        required
+                        className="hidden"
+                      />
+                    </label>
+
+                    {resume && (
+                      <div className="flex items-center justify-between gap-3 mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText
+                            size={20}
+                            className="text-green-600 shrink-0"
+                          />
+
+                          <div className="min-w-0">
+                            <p className="text-sm text-green-800 font-medium truncate">
+                              {resume.name}
+                            </p>
+                            <p className="text-xs text-green-600">
+                              {(resume.size / (1024 * 1024)).toFixed(2)} MB
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResume(null);
+                            document.getElementById("resume").value = "";
+                          }}
+                          className="text-red-500 hover:text-red-700 shrink-0"
+                          title="Remove resume"
+                        >
+                          <X size={19} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
+                  {/* Cover Letter */}
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Cover Letter
@@ -332,7 +440,7 @@ function JobDetails() {
                     className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-3 rounded-xl font-semibold transition"
                   >
                     <Send size={18} />
-                    {applying ? "Submitting..." : "Submit Application"}
+                    {applying ? "Uploading Resume..." : "Submit Application"}
                   </button>
 
                 </form>
