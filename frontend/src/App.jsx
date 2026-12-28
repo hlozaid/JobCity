@@ -22,6 +22,12 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminJobs from "./pages/AdminJobs";
 import AdminApplications from "./pages/AdminApplications";
 
+import ResumeBuilder from "./pages/ResumeBuilder";
+
+// Password Reset Pages
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+
 function App() {
   return (
     <>
@@ -35,6 +41,17 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
+
+          {/* Password Reset Routes */}
+          <Route
+            path="/forgot-password"
+            element={<ForgotPassword />}
+          />
+
+          <Route
+            path="/reset-password/:token"
+            element={<ResetPassword />}
+          />
 
           {/* Protected Routes - Both Roles */}
           <Route
@@ -58,6 +75,12 @@ function App() {
               path="/my-applications"
               element={<MyApplications />}
             />
+
+            {/* Resume Builder */}
+            <Route
+              path="/resume-builder"
+              element={<ResumeBuilder />}
+            />
           </Route>
 
           {/* Recruiter Routes */}
@@ -70,6 +93,7 @@ function App() {
               path="/recruiter-dashboard"
               element={<RecruiterDashboard />}
             />
+
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/edit-job/:id" element={<PostJob />} />
           </Route>
@@ -84,8 +108,10 @@ function App() {
               path="/admin-dashboard"
               element={<AdminDashboard />}
             />
+
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/jobs" element={<AdminJobs />} />
+
             <Route
               path="/admin/applications"
               element={<AdminApplications />}

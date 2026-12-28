@@ -28,7 +28,9 @@ function Login() {
       navigate("/");
     } catch (err) {
       setError(
-        err.response?.data?.message || err.message || "Login failed. Please try again."
+        err.response?.data?.message ||
+          err.message ||
+          "Login failed. Please try again."
       );
     }
   };
@@ -48,13 +50,13 @@ function Login() {
           <h1 className="text-3xl font-bold text-gray-900 mt-8">
             Welcome Back!
           </h1>
+
           <p className="text-gray-500 mt-2">
             Login to continue your job search.
           </p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
-
           <form onSubmit={handleSubmit} className="space-y-6">
 
             <div>
@@ -63,7 +65,10 @@ function Login() {
               </label>
 
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                <Mail
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={20}
+                />
 
                 <input
                   type="email"
@@ -82,7 +87,10 @@ function Login() {
               </label>
 
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                <Lock
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={20}
+                />
 
                 <input
                   type={showPassword ? "text" : "password"}
@@ -110,18 +118,18 @@ function Login() {
               </p>
             )}
 
-            <div className="flex justify-between items-center text-sm">
+            <div className="flex justify-between items-center text-sm gap-3">
               <label className="flex items-center gap-2 text-gray-600">
                 <input type="checkbox" className="accent-blue-600" />
                 Remember me
               </label>
 
-              <button
-                type="button"
-                className="text-blue-600 font-semibold hover:text-blue-700"
+              <Link
+                to="/forgot-password"
+                className="text-blue-600 font-semibold hover:text-blue-700 whitespace-nowrap"
               >
                 Forgot Password?
-              </button>
+              </Link>
             </div>
 
             <button
@@ -136,11 +144,13 @@ function Login() {
 
           <p className="text-center text-gray-600 text-sm mt-7">
             Don't have an account?{" "}
-            <Link to="/register" className="text-blue-600 font-semibold hover:underline">
+            <Link
+              to="/register"
+              className="text-blue-600 font-semibold hover:underline"
+            >
               Create Account
             </Link>
           </p>
-
         </div>
 
         <p className="text-center text-gray-400 text-xs mt-6">

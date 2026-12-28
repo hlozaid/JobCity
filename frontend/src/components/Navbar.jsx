@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   ClipboardList,
   LayoutDashboard,
+  FilePlus,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -24,7 +25,6 @@ import api from "../services/api";
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-
   const [notifications, setNotifications] = useState([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationLoading, setNotificationLoading] = useState(false);
@@ -161,8 +161,7 @@ function Navbar() {
       await markAsRead(notification._id);
     }
 
-    setNotificationOpen(false);
-    setIsOpen(false);
+    closeMenu();
 
     if (notification.relatedJob?._id) {
       navigate(`/jobs/${notification.relatedJob._id}`);
@@ -179,21 +178,28 @@ function Navbar() {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `whitespace-nowrap font-medium transition-colors ${
+    `whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
       isActive
         ? "text-blue-600"
         : "text-gray-600 hover:text-blue-600"
     }`;
 
+  const mobileLinkClass = ({ isActive }) =>
+    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-blue-50 text-blue-600"
+        : "text-gray-700 hover:bg-gray-50 hover:text-blue-600"
+    }`;
+
   const adminLinkClass = ({ isActive }) =>
-    `flex items-center gap-2 whitespace-nowrap font-medium transition-colors ${
+    `flex items-center gap-2 whitespace-nowrap text-sm font-medium transition-colors ${
       isActive
         ? "text-blue-600"
         : "text-gray-600 hover:text-blue-600"
     }`;
 
   // Profile Avatar
-  const ProfileAvatar = ({ size = "w-10 h-10" }) => (
+  const ProfileAvatar = ({ size = "h-10 w-10" }) => (
     <div
       className={`${size} flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-blue-100 bg-blue-50`}
     >
@@ -211,9 +217,9 @@ function Navbar() {
 
   // Notification Dropdown
   const NotificationDropdown = () => (
-    <div className="absolute right-0 top-full z-50 mt-3 w-[340px] max-w-[90vw] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-4">
-        <div>
+    <div className="absolute right-0 top-full z-[60] mt-2 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:mt-3">
+      <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-4">
+        <div className="min-w-0">
           <h3 className="font-bold text-gray-900">Notifications</h3>
           <p className="mt-1 text-xs text-gray-500">
             {unreadCount} unread notifications
@@ -224,14 +230,14 @@ function Navbar() {
           <button
             type="button"
             onClick={markAllAsRead}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+            className="shrink-0 text-xs font-semibold text-blue-600 hover:text-blue-700"
           >
             Mark all as read
           </button>
         )}
       </div>
 
-      <div className="max-h-96 overflow-y-auto">
+      <div className="max-h-[65vh] overflow-y-auto sm:max-h-96">
         {notificationLoading ? (
           <div className="p-8 text-center text-sm text-gray-500">
             Loading notifications...
@@ -257,14 +263,12 @@ function Navbar() {
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className="mt-1 shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100">
-                    <Bell size={17} className="text-blue-600" />
-                  </div>
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100">
+                  <Bell size={17} className="text-blue-600" />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-relaxed text-gray-800">
+                  <p className="break-words text-sm leading-relaxed text-gray-800">
                     {notification.message}
                   </p>
 
@@ -329,58 +333,51 @@ function Navbar() {
 
   // Admin Navigation Links
   const AdminNavigation = ({ mobile = false }) => {
-    const linkClass = mobile
-      ? "flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-600"
-      : adminLinkClass;
+    const links = [
+      {
+        to: "/admin-dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        end: true,
+      },
+      {
+        to: "/admin/users",
+        label: "Manage Users",
+        icon: Users,
+      },
+      {
+        to: "/admin/jobs",
+        label: "Manage Jobs",
+        icon: BriefcaseBusiness,
+      },
+      {
+        to: "/admin/applications",
+        label: "Applications",
+        icon: ClipboardList,
+      },
+    ];
 
     return (
       <>
-        <NavLink
-          to="/admin-dashboard"
-          end
-          onClick={mobile ? closeMenu : undefined}
-          className={linkClass}
-        >
-          <LayoutDashboard size={18} />
-          Dashboard
-        </NavLink>
-
-        <NavLink
-          to="/admin/users"
-          onClick={mobile ? closeMenu : undefined}
-          className={linkClass}
-        >
-          <Users size={18} />
-          Manage Users
-        </NavLink>
-
-        <NavLink
-          to="/admin/jobs"
-          onClick={mobile ? closeMenu : undefined}
-          className={linkClass}
-        >
-          <BriefcaseBusiness size={18} />
-          Manage Jobs
-        </NavLink>
-
-        <NavLink
-          to="/admin/applications"
-          onClick={mobile ? closeMenu : undefined}
-          className={linkClass}
-        >
-          <ClipboardList size={18} />
-          Applications
-        </NavLink>
+        {links.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            onClick={mobile ? closeMenu : undefined}
+            className={mobile ? mobileLinkClass : adminLinkClass}
+          >
+            <Icon size={18} />
+            {label}
+          </NavLink>
+        ))}
       </>
     );
   };
 
   // Profile Dropdown
   const ProfileDropdown = () => (
-    <div
-      className="relative"
-      ref={dropdownRef}
-    >
+    <div className="relative" ref={dropdownRef}>
       <button
         type="button"
         onClick={() => {
@@ -389,12 +386,12 @@ function Navbar() {
         }}
         aria-expanded={dropdownOpen}
         aria-label="Open user menu"
-        className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-gray-50"
+        className="flex max-w-full items-center gap-2 rounded-xl p-2 transition hover:bg-gray-50 sm:gap-3"
       >
-        <ProfileAvatar size="w-10 h-10" />
+        <ProfileAvatar size="h-9 w-9 sm:h-10 sm:w-10" />
 
-        <div className="max-w-32 text-left">
-          <p className="truncate font-semibold text-gray-800">
+        <div className="max-w-28 text-left sm:max-w-32">
+          <p className="truncate text-sm font-semibold text-gray-800">
             {user.name || "Welcome"}
           </p>
           <p className="text-xs capitalize text-gray-500">
@@ -404,16 +401,16 @@ function Navbar() {
 
         <ChevronDown
           size={18}
-          className={`text-gray-500 transition-transform ${
+          className={`shrink-0 text-gray-500 transition-transform ${
             dropdownOpen ? "rotate-180" : ""
           }`}
         />
       </button>
 
       {dropdownOpen && (
-        <div className="absolute right-0 top-full z-50 mt-3 w-64 rounded-2xl border border-gray-200 bg-white py-3 shadow-xl">
+        <div className="absolute right-0 top-full z-[60] mt-2 w-[min(260px,calc(100vw-2rem))] rounded-2xl border border-gray-200 bg-white py-3 shadow-xl">
           <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
-            <ProfileAvatar size="w-11 h-11" />
+            <ProfileAvatar size="h-11 w-11" />
 
             <div className="min-w-0">
               <p className="truncate font-semibold text-gray-900">
@@ -428,13 +425,7 @@ function Navbar() {
           <NavLink
             to="/profile"
             onClick={closeMenu}
-            className={({ isActive }) =>
-              `mx-2 flex items-center gap-3 rounded-lg px-4 py-3 transition ${
-                isActive
-                  ? "bg-blue-50 text-blue-600"
-                  : "text-gray-700 hover:bg-gray-50"
-              }`
-            }
+            className={mobileLinkClass}
           >
             <UserCircle size={19} />
             My Profile
@@ -443,17 +434,10 @@ function Navbar() {
           <NavLink
             to="/notifications"
             onClick={closeMenu}
-            className={({ isActive }) =>
-              `mx-2 flex items-center gap-3 rounded-lg px-4 py-3 transition ${
-                isActive
-                  ? "bg-blue-50 text-blue-600"
-                  : "text-gray-700 hover:bg-gray-50"
-              }`
-            }
+            className={mobileLinkClass}
           >
             <Bell size={19} />
             Notifications
-
             {unreadCount > 0 && (
               <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">
                 {unreadCount}
@@ -462,33 +446,32 @@ function Navbar() {
           </NavLink>
 
           {isJobseeker && (
-            <NavLink
-              to="/my-applications"
-              onClick={closeMenu}
-              className={({ isActive }) =>
-                `mx-2 flex items-center gap-3 rounded-lg px-4 py-3 transition ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`
-              }
-            >
-              <FileText size={19} />
-              My Applications
-            </NavLink>
+            <>
+              <NavLink
+                to="/my-applications"
+                onClick={closeMenu}
+                className={mobileLinkClass}
+              >
+                <FileText size={19} />
+                My Applications
+              </NavLink>
+
+              <NavLink
+                to="/resume-builder"
+                onClick={closeMenu}
+                className={mobileLinkClass}
+              >
+                <FilePlus size={19} />
+                Resume Builder
+              </NavLink>
+            </>
           )}
 
           {isRecruiter && (
             <NavLink
               to="/recruiter-dashboard"
               onClick={closeMenu}
-              className={({ isActive }) =>
-                `mx-2 flex items-center gap-3 rounded-lg px-4 py-3 transition ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`
-              }
+              className={mobileLinkClass}
             >
               <BriefcaseBusiness size={19} />
               Recruiter Dashboard
@@ -504,7 +487,7 @@ function Navbar() {
               <NavLink
                 to="/admin-dashboard"
                 onClick={closeMenu}
-                className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-700 transition hover:bg-blue-50 hover:text-blue-600"
+                className={mobileLinkClass}
               >
                 <ShieldCheck size={19} />
                 Admin Dashboard
@@ -517,7 +500,7 @@ function Navbar() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 px-6 py-3 text-red-600 transition hover:bg-red-50"
+            className="flex w-full items-center gap-3 px-6 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50"
           >
             <LogOut size={19} />
             Logout
@@ -530,7 +513,7 @@ function Navbar() {
   return (
     <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-20 items-center justify-between gap-4">
+        <div className="flex min-h-16 items-center justify-between gap-2 sm:min-h-20 sm:gap-4">
 
           {/* Logo */}
           <Link
@@ -539,17 +522,17 @@ function Navbar() {
             className="flex shrink-0 items-center gap-2"
           >
             <BriefcaseBusiness
-              size={32}
-              className="shrink-0 text-blue-600"
+              size={28}
+              className="shrink-0 text-blue-600 sm:h-8 sm:w-8"
             />
 
-            <span className="text-2xl font-bold text-gray-900">
+            <span className="text-xl font-bold text-gray-900 sm:text-2xl">
               Job<span className="text-blue-600">City</span>
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden items-center gap-6 lg:flex">
+          <div className="hidden items-center gap-3 xl:flex 2xl:gap-5">
             {isAdmin ? (
               <AdminNavigation />
             ) : (
@@ -563,9 +546,21 @@ function Navbar() {
                 </NavLink>
 
                 {isJobseeker && (
-                  <NavLink to="/my-applications" className={navLinkClass}>
-                    My Applications
-                  </NavLink>
+                  <>
+                    <NavLink
+                      to="/my-applications"
+                      className={navLinkClass}
+                    >
+                      My Applications
+                    </NavLink>
+
+                    <NavLink
+                      to="/resume-builder"
+                      className={navLinkClass}
+                    >
+                      Resume Builder
+                    </NavLink>
+                  </>
                 )}
 
                 {isRecruiter && (
@@ -583,7 +578,7 @@ function Navbar() {
                         `${navLinkClass({ isActive })} flex items-center gap-2`
                       }
                     >
-                      <FileText size={19} />
+                      <FileText size={18} />
                       Post a Job
                     </NavLink>
                   </>
@@ -593,7 +588,7 @@ function Navbar() {
           </div>
 
           {/* Desktop Authentication */}
-          <div className="hidden shrink-0 items-center gap-3 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 xl:flex 2xl:gap-3">
             {user ? (
               <>
                 <NotificationBell />
@@ -603,14 +598,14 @@ function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className="font-semibold text-gray-700 transition hover:text-blue-600"
+                  className="px-2 font-semibold text-gray-700 transition hover:text-blue-600"
                 >
                   Login
                 </Link>
 
                 <Link
                   to="/register"
-                  className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                  className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                 >
                   Get Started
                 </Link>
@@ -618,158 +613,176 @@ function Navbar() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile / Tablet Menu Button */}
           <button
             type="button"
-            onClick={() => setIsOpen((prev) => !prev)}
-            className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 md:hidden"
+            onClick={() => {
+              setIsOpen((prev) => !prev);
+              setDropdownOpen(false);
+              setNotificationOpen(false);
+            }}
+            className="shrink-0 rounded-lg p-2 text-gray-700 transition hover:bg-gray-100 xl:hidden"
             aria-label={isOpen ? "Close menu" : "Open menu"}
             aria-expanded={isOpen}
           >
-            {isOpen ? <X size={26} /> : <Menu size={26} />}
+            {isOpen ? <X size={25} /> : <Menu size={25} />}
           </button>
         </div>
 
-        {/* Mobile Navigation */}
+        {/* Mobile / Tablet Navigation */}
         {isOpen && (
-          <div className="flex flex-col gap-5 border-t border-gray-100 py-5 md:hidden">
-            {isAdmin ? (
-              <>
-                <div className="mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-gray-400">
-                  <ShieldCheck size={18} />
-                  Admin Navigation
-                </div>
+          <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-gray-100 py-4 sm:max-h-[calc(100vh-5rem)] sm:py-5 xl:hidden">
+            <div className="flex flex-col gap-2">
 
-                <AdminNavigation mobile />
-              </>
-            ) : (
-              <>
-                <NavLink
-                  to="/"
-                  onClick={closeMenu}
-                  className={navLinkClass}
-                >
-                  Home
-                </NavLink>
+              {/* Role Based Navigation */}
+              {isAdmin ? (
+                <>
+                  <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold uppercase tracking-wider text-gray-400">
+                    <ShieldCheck size={18} />
+                    Admin Navigation
+                  </div>
 
-                <NavLink
-                  to="/jobs"
-                  onClick={closeMenu}
-                  className={navLinkClass}
-                >
-                  Find Jobs
-                </NavLink>
-
-                {isJobseeker && (
+                  <AdminNavigation mobile />
+                </>
+              ) : (
+                <>
                   <NavLink
-                    to="/my-applications"
+                    to="/"
                     onClick={closeMenu}
-                    className={navLinkClass}
+                    className={mobileLinkClass}
                   >
-                    My Applications
+                    Home
                   </NavLink>
-                )}
 
-                {isRecruiter && (
-                  <>
-                    <NavLink
-                      to="/recruiter-dashboard"
-                      onClick={closeMenu}
-                      className={navLinkClass}
-                    >
-                      Dashboard
-                    </NavLink>
+                  <NavLink
+                    to="/jobs"
+                    onClick={closeMenu}
+                    className={mobileLinkClass}
+                  >
+                    Find Jobs
+                  </NavLink>
 
-                    <NavLink
-                      to="/post-job"
-                      onClick={closeMenu}
-                      className={navLinkClass}
-                    >
-                      <span className="flex items-center gap-2">
+                  {isJobseeker && (
+                    <>
+                      <NavLink
+                        to="/my-applications"
+                        onClick={closeMenu}
+                        className={mobileLinkClass}
+                      >
+                        <FileText size={19} />
+                        My Applications
+                      </NavLink>
+
+                      <NavLink
+                        to="/resume-builder"
+                        onClick={closeMenu}
+                        className={mobileLinkClass}
+                      >
+                        <FilePlus size={19} />
+                        Resume Builder
+                      </NavLink>
+                    </>
+                  )}
+
+                  {isRecruiter && (
+                    <>
+                      <NavLink
+                        to="/recruiter-dashboard"
+                        onClick={closeMenu}
+                        className={mobileLinkClass}
+                      >
+                        <LayoutDashboard size={19} />
+                        Dashboard
+                      </NavLink>
+
+                      <NavLink
+                        to="/post-job"
+                        onClick={closeMenu}
+                        className={mobileLinkClass}
+                      >
                         <FileText size={19} />
                         Post a Job
+                      </NavLink>
+                    </>
+                  )}
+                </>
+              )}
+
+              <div className="my-2 border-t border-gray-200" />
+
+              {/* Logged In User */}
+              {user ? (
+                <>
+                  {/* Mobile Notifications */}
+                  <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <NotificationBell />
+                      <span className="text-sm font-medium text-gray-700">
+                        Notifications
                       </span>
-                    </NavLink>
-                  </>
-                )}
-              </>
-            )}
+                    </div>
 
-            <hr className="border-gray-200" />
-
-            {user ? (
-              <>
-                {/* Mobile Notifications */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <NotificationBell />
-                    <span className="text-sm font-medium text-gray-700">
-                      Notifications
-                    </span>
+                    <Link
+                      to="/notifications"
+                      onClick={closeMenu}
+                      className="shrink-0 text-sm font-semibold text-blue-600"
+                    >
+                      View All
+                    </Link>
                   </div>
 
-                  <Link
-                    to="/notifications"
+                  {/* Mobile User Information */}
+                  <div className="mt-2 flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+                    <ProfileAvatar size="h-12 w-12" />
+
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900">
+                        {user.name || "Welcome"}
+                      </p>
+                      <p className="text-sm capitalize text-gray-500">
+                        {user.role}
+                      </p>
+                    </div>
+                  </div>
+
+                  <NavLink
+                    to="/profile"
                     onClick={closeMenu}
-                    className="text-sm font-semibold text-blue-600"
+                    className={mobileLinkClass}
                   >
-                    View All
-                  </Link>
-                </div>
-
-                {/* Mobile User Information */}
-                <div className="flex items-center gap-3">
-                  <ProfileAvatar size="w-12 h-12" />
-
-                  <div>
-                    <p className="font-semibold text-gray-900">
-                      {user.name || "Welcome"}
-                    </p>
-                    <p className="text-sm capitalize text-gray-500">
-                      {user.role}
-                    </p>
-                  </div>
-                </div>
-
-                <NavLink
-                  to="/profile"
-                  onClick={closeMenu}
-                  className={navLinkClass}
-                >
-                  <span className="flex items-center gap-2">
                     <UserCircle size={19} />
                     My Profile
-                  </span>
-                </NavLink>
+                  </NavLink>
 
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-red-50 py-3 font-semibold text-red-600 transition hover:bg-red-100"
-                >
-                  <LogOut size={18} />
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  onClick={closeMenu}
-                  className="font-semibold text-gray-700"
-                >
-                  Login
-                </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-red-50 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                  >
+                    <LogOut size={18} />
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={closeMenu}
+                    className="rounded-xl px-3 py-3 font-semibold text-gray-700 transition hover:bg-gray-50"
+                  >
+                    Login
+                  </Link>
 
-                <Link
-                  to="/register"
-                  onClick={closeMenu}
-                  className="rounded-xl bg-blue-600 py-3 text-center font-semibold text-white"
-                >
-                  Get Started
-                </Link>
-              </>
-            )}
+                  <Link
+                    to="/register"
+                    onClick={closeMenu}
+                    className="rounded-xl bg-blue-600 py-3 text-center font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Get Started
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

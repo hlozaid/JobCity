@@ -63,12 +63,16 @@ app.use("/api/profile", profileRoutes);
 const profilePictureRoutes = require("./routes/profilePictureRoutes");
 app.use("/api/profile-picture", profilePictureRoutes);
 
+const resumeRoutes = require("./routes/resumeRoutes");
+app.use("/api/resume", resumeRoutes);
+
 const notificationRoutes = require("./routes/notificationRoutes");
 app.use("/api/notifications", notificationRoutes);
 
 // Admin Routes
 const adminRoutes = require("./routes/adminRoutes");
 app.use("/api/admin", adminRoutes);
+
 
 // Test API
 app.get("/", (req, res) => {
